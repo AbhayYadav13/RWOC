@@ -1,0 +1,1135 @@
+openapi: 3.0.0
+info:
+  title: Events Backend API
+  description: API documentation for the Events Backend, powering ecosystems like Reso Winter of Code (RWoC'26).
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000/api
+    description: Local development server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AdminProfile:
+      type: object
+      properties:
+        _id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [super_admin, admin]
+        isActive:
+          type: boolean
+
+    AuditLog:
+      type: object
+      properties:
+        _id:
+          type: string
+        action:
+          type: string
+          enum: [create, update, delete, login, export]
+        resource:
+          type: string
+        adminEmail:
+          type: string
+        details:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+
+    Team:
+      type: object
+      properties:
+        _id:
+          type: string
+        teamName:
+          type: string
+        collegeName:
+          type: string
+        teamLeader:
+          $ref: "#/components/schemas/TeamMember"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMember"
+        teamId:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    TeamInput:
+      type: object
+      required:
+        - teamName
+        - collegeName
+        - teamLeader
+      properties:
+        teamName:
+          type: string
+        collegeName:
+          type: string
+        teamLeader:
+          $ref: "#/components/schemas/TeamMember"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMember"
+
+    TeamMember:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phoneNumber:
+          type: string
+        branch:
+          type: string
+
+    Quiz:
+      type: object
+      properties:
+        _id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        mode:
+          type: string
+          enum: [static, live]
+        status:
+          type: string
+          enum: [active, draft, completed]
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        sessionCode:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+
+    QuizInput:
+      type: object
+      required:
+        - title
+        - questions
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        mode:
+          type: string
+          enum: [static, live]
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        scheduledAt:
+          type: string
+          format: date-time
+        autoAdvance:
+          type: boolean
+        showLeaderboardBetweenQuestions:
+          type: boolean
+        allowLateJoin:
+          type: boolean
+
+    Question:
+      type: object
+      properties:
+        questionText:
+          type: string
+        questionImage:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctOptionIndex:
+          type: integer
+        points:
+          type: integer
+        negativePoints:
+          type: integer
+        timeLimit:
+          type: integer
+
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+
+    Event:
+      type: object
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        round:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    Submission:
+      type: object
+      properties:
+        _id:
+          type: string
+        eventId:
+          type: string
+        teamId:
+          type: string
+        title:
+          type: string
+        fileUrl:
+          type: string
+        fileType:
+          type: string
+        content:
+          type: string
+        issuesCovered:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [pending, reviewed]
+        score:
+          type: integer
+        feedback:
+          type: string
+        reviewedBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+  parameters:
+    eventSlug:
+      name: eventSlug
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Unique slug for the event.
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ==========================================
+  # AUTHENTICATION
+  # ==========================================
+  /admin/login:
+    post:
+      summary: Admin Login
+      description: Authenticate as an admin to receive a JWT token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@example.com
+                password:
+                  type: string
+                  format: password
+                  example: secret123
+      responses:
+        "200":
+          description: Successful login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  token:
+                    type: string
+                    description: JWT Access Token
+                  admin:
+                    $ref: "#/components/schemas/AdminProfile"
+        "401":
+          description: Invalid credentials
+
+  # ==========================================
+  # ADMIN PROFILE
+  # ==========================================
+  /admin/me:
+    get:
+      summary: Get Current Admin
+      description: Retrieve profile of the currently logged-in admin.
+      responses:
+        "200":
+          description: Admin profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProfile"
+    put:
+      summary: Update Profile
+      description: Update current admin's name or password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                password:
+                  type: string
+                  format: password
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  admin:
+                    $ref: "#/components/schemas/AdminProfile"
+
+  /analytics:
+    get:
+      tags: [Admin]
+      summary: Get Global Analytics Overview
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/analytics/quiz/{id}:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Admin]
+      summary: Get Quiz Detailed Analytics
+      security: [{ bearerAuth: [] }]
+
+  /admin/register:
+    post:
+      summary: Register New Admin (Super Admin)
+      description: Create a new admin or super admin account.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, name]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                name: { type: string }
+                role: { type: string, enum: [admin, super_admin] }
+      responses:
+        "201": { description: Created }
+        "403": { description: Forbidden }
+
+  /admin/list:
+    get:
+      summary: List All Admins (Super Admin)
+      description: Retrieve a list of all registered administrators.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  count: { type: integer }
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/AdminProfile" }
+
+  /admin/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      summary: Update Admin (Super Admin)
+      description: Update an admin's role, name, or status.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                role: { type: string, enum: [admin, super_admin] }
+                isActive: { type: boolean }
+      responses:
+        "200": { description: OK }
+    delete:
+      summary: Deactivate Admin (Super Admin)
+      description: Deactivate an admin account.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+
+  # ==========================================
+  # AUDIT LOGS
+  # ==========================================
+  /admin/audit:
+    get:
+      summary: Get Audit Logs
+      description: Retrieve paginated audit logs.
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of audit logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditLog"
+                  pagination:
+                    type: object
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      pages:
+                        type: integer
+
+  # ==========================================
+  # TEAM MANAGEMENT (DEPRECATED GLOBAL PATHS REMOVED)
+  # ==========================================
+
+  # ==========================================
+  # QUIZ OPERATIONS & RESULTS (Moved to event-scoped)
+  # ==========================================
+
+  # ==========================================
+  # ANALYTICS DASHBOARD
+  # ==========================================
+  /admin/analytics/overview:
+    get:
+      summary: Dashboard Stats
+      description: Get high-level statistics for the admin dashboard.
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  stats:
+                    type: object
+                    properties:
+                      totalTeams:
+                        type: integer
+                      activeTeams:
+                        type: integer
+                      totalQuizzes:
+                        type: integer
+                      liveQuizzes:
+                        type: integer
+                      totalSubmissions:
+                        type: integer
+                      globalAvgScore:
+                        type: number
+
+  /admin/analytics/quiz/{id}:
+    get:
+      summary: Quiz Analytics
+      description: Get detailed analysis for a specific quiz.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Analytics data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+
+  # ==========================================
+  # WEBSOCKET CONTROL
+  # ==========================================
+  /admin/websocket/status:
+    get:
+      summary: Get WebSocket Status
+      responses:
+        "200":
+          description: OK
+    put:
+      summary: Set WebSocket Status
+      responses:
+        "200":
+          description: OK
+
+  # ==========================================
+  # EVENT MANAGEMENT (RWOC)
+  # ==========================================
+  /events:
+    get:
+      tags: [Events]
+      summary: List Events
+      responses:
+        "200":
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Event" }
+    post:
+      tags: [Events]
+      summary: Create Event (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Created }
+
+  /events/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Events]
+      summary: Get Event
+    put:
+      tags: [Events]
+      summary: Update Event (Admin)
+      security: [{ bearerAuth: [] }]
+    delete:
+      tags: [Events]
+      summary: Delete Event (Admin)
+      security: [{ bearerAuth: [] }]
+
+  # ==========================================
+  # EVENT-SCOPED ROUTES (Slug-based)
+  # ==========================================
+  /{eventSlug}:
+    parameters:
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Unique slug for the event.
+    get:
+      summary: Get Event by Slug
+      description: Retrieve event details using its slug.
+
+  /{eventSlug}/status:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+    put:
+      summary: Update Event Status
+      description: Change event status (published, draft, live, etc.).
+
+  /{eventSlug}/advance:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+    post:
+      summary: Advance Round
+      description: Move event to the next round (Admin only).
+
+  # ==========================================
+  # ISSUE RESOLUTION (ROUND 2)
+  # ==========================================
+  /{eventSlug}/issues:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    get:
+      tags: [Issues]
+      summary: List Issues
+    post:
+      tags: [Issues]
+      summary: Create Issue (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/issues/bulk:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    post:
+      tags: [Issues]
+      summary: Bulk Create Issues (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/issues/{id}:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Issues]
+      summary: Get Issue Details
+    put:
+      tags: [Issues]
+      summary: Update Issue (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/issues/{id}/request:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Issues]
+      summary: Request Issue
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/issues/{id}/withdraw:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Issues]
+      summary: Withdraw from Issue
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/issues/{id}/submit-pr:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Issues]
+      summary: Submit PR
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/issues/{id}/review:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Issues]
+      summary: Review PR (Admin)
+      security: [{ bearerAuth: [] }]
+
+  # ==========================================
+  # ROUND 2 DASHBOARD & LEADERBOARD
+  # ==========================================
+  /{eventSlug}/leaderboard:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    get:
+      tags: [Leaderboard]
+      summary: Get Leaderboard
+      description: Get current event leaderboard.
+
+  /{eventSlug}/team-dashboard:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    get:
+      tags: [Leaderboard]
+      summary: Team Dashboard
+      description: Get comprehensive dashboard data for a team.
+
+  /{eventSlug}/round2/qualify-from-quiz:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    post:
+      tags: [Admin]
+      summary: Qualify Teams
+      description: Qualify teams for Round 2 based on quiz results (Admin only).
+
+  # ==========================================
+  # SUBMISSIONS (ROUND 3)
+  # ==========================================
+  /{eventSlug}/submissions:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    post:
+      tags: [Submissions]
+      summary: Create Submission
+      security: [{ bearerAuth: [] }]
+    get:
+      tags: [Submissions]
+      summary: Get All Submissions (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/submissions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Submissions]
+      summary: Get Submission by ID
+    put:
+      tags: [Submissions]
+      summary: Update Submission
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/submissions/team:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    get:
+      tags: [Submissions]
+      summary: Get Team Submission
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/submissions/{id}/submit:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Submissions]
+      summary: Submit for Review
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/submissions/{id}/review:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Submissions]
+      summary: Review Submission (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/submissions/pending:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    get:
+      tags: [Submissions]
+      summary: Get Pending Submissions (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/submissions/rankings:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    get:
+      tags: [Submissions]
+      summary: Final Rankings
+
+  # ==========================================
+  # TEAM MANAGEMENT (EVENT-SCOPED)
+  # ==========================================
+  /{eventSlug}/teams/login:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    post:
+      tags: [Teams]
+      summary: Team Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [teamId, password]
+              properties:
+                teamId: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: OK }
+
+  /{eventSlug}/teams/register:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    post:
+      tags: [Teams]
+      summary: Team Registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TeamInput" }
+      responses:
+        "201": { description: Created }
+
+  /{eventSlug}/teams:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    get:
+      tags: [Teams]
+      summary: List Teams (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+
+  /{eventSlug}/teams/{id}:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: Get Team details (Admin)
+      security: [{ bearerAuth: [] }]
+    put:
+      summary: Update Team (Admin)
+      security: [{ bearerAuth: [] }]
+    delete:
+      summary: Delete Team (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/teams/{id}/reset-password:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: Reset Team Password (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/teams/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      summary: Toggle Team Status (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/teams/import:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+    post:
+      summary: Bulk Import Teams (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/teams/export:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+    get:
+      summary: Export Teams (Admin)
+      security: [{ bearerAuth: [] }]
+
+  # ==========================================
+  # QUIZ OPERATIONS (EVENT-SCOPED)
+  # ==========================================
+  /{eventSlug}/quiz:
+    parameters: [{ $ref: "#/components/parameters/eventSlug" }]
+    get:
+      tags: [Quizzes]
+      summary: List Quizzes
+    post:
+      tags: [Quizzes]
+      summary: Create Quiz (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/quiz/join/{code}:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Quizzes]
+      summary: Join Live Quiz
+
+  /{eventSlug}/quiz/{id}:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Quizzes]
+      summary: Get Quiz Details
+    put:
+      tags: [Quizzes]
+      summary: Update Quiz (Admin)
+      security: [{ bearerAuth: [] }]
+    delete:
+      tags: [Quizzes]
+      summary: Delete Quiz (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/quiz/{id}/submit:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Quizzes]
+      summary: Submit Static Quiz
+
+  /{eventSlug}/quiz/{id}/leaderboard:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Quizzes]
+      summary: Get Public Quiz Leaderboard
+      description: Retrieve the top ranks for a specific quiz (public view).
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        rank: { type: integer }
+                        teamName: { type: string }
+                        collegeName: { type: string }
+                        totalScore: { type: integer }
+
+  /{eventSlug}/quiz/{id}/results:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Quizzes]
+      summary: Get Quiz Results (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/quiz/{id}/team/{teamId}/answers:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+      - name: teamId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Quizzes]
+      summary: Get Team Answers (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/quiz/{id}/duplicate:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Quizzes]
+      summary: Duplicate Quiz (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/quiz/{id}/export:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Quizzes]
+      summary: Export Quiz (Admin)
+      security: [{ bearerAuth: [] }]
+
+  /{eventSlug}/quiz/import:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+    post:
+      tags: [Quizzes]
+      summary: Import Quiz (Admin)
+      security: [{ bearerAuth: [] }]
+  /{eventSlug}/quiz/{id}/publish:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Quizzes]
+      summary: Toggle Quiz Results Publish (Admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                published: { type: boolean }
+
+  /{eventSlug}/quiz/{id}/team/{teamId}/score:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+      - name: teamId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Quizzes]
+      summary: Update Team Quiz Score (Admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                totalScore: { type: integer }
+                correctAnswers: { type: integer }
+
+  /{eventSlug}/leaderboard/publish:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+    put:
+      tags: [Teams]
+      summary: Toggle Leaderboard Publish (Admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                published: { type: boolean }
+
+  /{eventSlug}/adjust-points:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+    post:
+      tags: [Teams]
+      summary: Adjust Team Points (Admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                teamId: { type: string }
+                points: { type: integer }
+                notes: { type: string }
+
+  /{eventSlug}/rankings/publish:
+    parameters:
+      - $ref: "#/components/parameters/eventSlug"
+    put:
+      tags: [Submissions]
+      summary: Toggle Rankings Publish (Admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                published: { type: boolean }

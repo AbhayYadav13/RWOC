@@ -1,0 +1,22 @@
+# Version control
+.git
+.gitignore
+
+# Environment variables
+.env
+
+# Build artifacts
+server
+server.exe
+*.exe
+
+# Dependencies
+vendor/
+
+# Scripts & Backups (not needed in container)
+scripts/
+backups/
+
+# IDE settings
+.vscode/
+.idea/

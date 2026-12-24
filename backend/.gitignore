@@ -1,0 +1,33 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+server
+
+# Test binary
+*.test
+
+# Output of go coverage tool
+*.out
+
+# Dependency directories
+vendor/
+backups/
+scripts/
+tmp/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.agent/
+
+# Environment
+.env
+
+# OS
+.DS_Store
+Thumbs.db

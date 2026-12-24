@@ -1,0 +1,134 @@
+{
+  "framework": "nextjs",
+  "styling": {
+    "engine": "tailwindcss",
+    "mode": "class",
+    "defaultTheme": "dark",
+    "cssVariables": true
+  },
+  "typography": {
+    "fontFamily": {
+      "sans": ["Inter", "sans-serif"]
+    },
+    "baseFontSize": "16px"
+  },
+  "colors": {
+    "light": {
+      "background": "hsl(0 0% 100%)",
+      "foreground": "hsl(222.2 84% 4.9%)",
+      "card": "hsl(0 0% 100%)",
+      "cardForeground": "hsl(222.2 84% 4.9%)",
+      "popover": "hsl(0 0% 100%)",
+      "popoverForeground": "hsl(222.2 84% 4.9%)",
+      "primary": "hsl(222.2 47.4% 11.2%)",
+      "primaryForeground": "hsl(210 40% 98%)",
+      "secondary": "hsl(210 40% 96.1%)",
+      "secondaryForeground": "hsl(222.2 47.4% 11.2%)",
+      "muted": "hsl(210 40% 96.1%)",
+      "mutedForeground": "hsl(215.4 16.3% 46.9%)",
+      "accent": "hsl(210 40% 96.1%)",
+      "accentForeground": "hsl(222.2 47.4% 11.2%)",
+      "destructive": "hsl(0 84.2% 60.2%)",
+      "destructiveForeground": "hsl(210 40% 98%)",
+      "border": "hsl(214.3 31.8% 91.4%)",
+      "input": "hsl(214.3 31.8% 91.4%)",
+      "ring": "hsl(222.2 84% 4.9%)"
+    },
+    "dark": {
+      "background": "hsl(222.2 84% 4.9%)",
+      "foreground": "hsl(210 40% 98%)",
+      "card": "hsl(222.2 84% 4.9%)",
+      "cardForeground": "hsl(210 40% 98%)",
+      "popover": "hsl(222.2 84% 4.9%)",
+      "popoverForeground": "hsl(210 40% 98%)",
+      "primary": "hsl(210 40% 98%)",
+      "primaryForeground": "hsl(222.2 47.4% 11.2%)",
+      "secondary": "hsl(217.2 32.6% 17.5%)",
+      "secondaryForeground": "hsl(210 40% 98%)",
+      "muted": "hsl(217.2 32.6% 17.5%)",
+      "mutedForeground": "hsl(215 20.2% 65.1%)",
+      "accent": "hsl(217.2 32.6% 17.5%)",
+      "accentForeground": "hsl(210 40% 98%)",
+      "destructive": "hsl(0 62.8% 30.6%)",
+      "destructiveForeground": "hsl(210 40% 98%)",
+      "border": "hsl(217.2 32.6% 17.5%)",
+      "input": "hsl(217.2 32.6% 17.5%)",
+      "ring": "hsl(212.7 26.8% 83.9%)"
+    },
+    "custom": {
+      "chart1": "hsl(var(--chart-1))",
+      "chart2": "hsl(var(--chart-2))",
+      "chart3": "hsl(var(--chart-3))",
+      "chart4": "hsl(var(--chart-4))",
+      "chart5": "hsl(var(--chart-5))",
+      "customGradient": "linear-gradient(to right top, #2f1763, #311a61, #321d60, #341f5e, #35225c, #332256, #30214f, #2e2149, #281e3d, #211b31, #1c1825, #16141a)"
+    }
+  },
+  "layout": {
+    "container": {
+      "center": true,
+      "padding": "2rem",
+      "screens": {
+        "2xl": "1400px"
+      }
+    },
+    "borderRadius": {
+      "lg": "var(--radius)",
+      "md": "calc(var(--radius) - 2px)",
+      "sm": "calc(var(--radius) - 4px)",
+      "base": "0.5rem"
+    }
+  },
+  "components": {
+    "button": {
+      "base": "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      "variants": {
+        "default": "bg-primary text-primary-foreground hover:bg-primary/90",
+        "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        "destructive": "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        "outline": "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        "ghost": "hover:bg-accent hover:text-accent-foreground",
+        "link": "text-primary underline-offset-4 hover:underline"
+      },
+      "sizes": {
+        "default": "h-10 px-4 py-2",
+        "sm": "h-9 rounded-md px-3",
+        "lg": "h-11 rounded-md px-8",
+        "icon": "h-10 w-10"
+      }
+    },
+    "input": {
+      "base": "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+    },
+    "card": {
+      "base": "rounded-lg border bg-card text-card-foreground shadow-sm"
+    }
+  },
+  "animations": {
+    "keyframes": {
+      "accordion-down": {
+        "from": { "height": "0" },
+        "to": { "height": "var(--radix-accordion-content-height)" }
+      },
+      "accordion-up": {
+        "from": { "height": "var(--radix-accordion-content-height)" },
+        "to": { "height": "0" }
+      },
+      "float": {
+        "0%": { "transform": "translateY(0)" },
+        "50%": { "transform": "translateY(-25px)" },
+        "100%": { "transform": "translateY(0)" }
+      },
+      "pulse": {
+        "0%, 100%": { "opacity": "1" },
+        "50%": { "opacity": "0.5" }
+      }
+    },
+    "utilities": {
+      "accordion-down": "accordion-down 0.2s ease-out",
+      "accordion-up": "accordion-up 0.2s ease-out",
+      "float": "float 3s ease-in-out infinite",
+      "pulse": "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite"
+    }
+  }
+}

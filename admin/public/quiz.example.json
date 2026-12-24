@@ -1,0 +1,61 @@
+{
+  "title": "Sample Quiz - Web Development Basics",
+  "description": "A sample quiz covering topics in Web Development and Programming. Use this as a template for creating your own quizzes.",
+  "questions": [
+    {
+      "questionText": "Which attribute is used to open a link in a new tab?",
+      "questionImage": "",
+      "options": [
+        { "text": "href=\"_blank\"", "image": "" },
+        { "text": "target=\"_new\"", "image": "" },
+        { "text": "target=\"_blank\"", "image": "" },
+        { "text": "open=\"new\"", "image": "" }
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "questionText": "Which tag is used for inserting an image?",
+      "questionImage": "",
+      "options": [
+        { "text": "<image>", "image": "" },
+        { "text": "<img>", "image": "" },
+        { "text": "<src>", "image": "" },
+        { "text": "<pic>", "image": "" }
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "questionText": "Which CSS unit is relative to parent element?",
+      "questionImage": "",
+      "options": [
+        { "text": "px", "image": "" },
+        { "text": "em", "image": "" },
+        { "text": "cm", "image": "" },
+        { "text": "vh", "image": "" }
+      ],
+      "correctOptionIndex": 1
+    },
+    {
+      "questionText": "Which keyword is used to declare a constant in JavaScript?",
+      "questionImage": "",
+      "options": [
+        { "text": "let", "image": "" },
+        { "text": "var", "image": "" },
+        { "text": "const", "image": "" },
+        { "text": "static", "image": "" }
+      ],
+      "correctOptionIndex": 2
+    },
+    {
+      "questionText": "What is the output? console.log(2 + \"2\");",
+      "questionImage": "",
+      "options": [
+        { "text": "4", "image": "" },
+        { "text": "\"22\"", "image": "" },
+        { "text": "Error", "image": "" },
+        { "text": "NaN", "image": "" }
+      ],
+      "correctOptionIndex": 1
+    }
+  ]
+}

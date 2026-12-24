@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="/rwoc_logo.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="ResoEvents Admin Dashboard - Manage live quizzes, static quizzes, and participants with real-time controls" />
+  <meta name="theme-color" content="#1a1625" />
+
+  <!-- Preconnect to Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <title>ResoEvents Admin | Dashboard</title>
+
+  <style>
+    /* Critical CSS for loading state */
+    html {
+      background: linear-gradient(to right top,
+          #2f1763,
+          #311a61,
+          #321d60,
+          #341f5e,
+          #35225c,
+          #332256,
+          #30214f,
+          #2e2149,
+          #281e3d,
+          #211b31,
+          #1c1825,
+          #16141a);
+      min-height: 100vh;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    #root {
+      min-height: 100vh;
+    }
+
+    /* Loading spinner styles */
+    .app-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(to right top,
+          #2f1763,
+          #311a61,
+          #321d60,
+          #341f5e,
+          #35225c,
+          #332256,
+          #30214f,
+          #2e2149,
+          #281e3d,
+          #211b31,
+          #1c1825,
+          #16141a);
+      z-index: 9999;
+    }
+
+    .loader-spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid rgba(139, 92, 246, 0.2);
+      border-top-color: #8b5cf6;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root">
+    <!-- App loading state -->
+    <div class="app-loader" id="app-loader">
+      <div class="loader-spinner"></div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.jsx"></script>
+  <script>
+    // Hide loader when app is ready
+    window.addEventListener("load", () => {
+      const loader = document.getElementById("app-loader");
+      if (loader) {
+        loader.style.opacity = "0";
+        loader.style.transition = "opacity 0.3s ease";
+        setTimeout(() => loader.remove(), 300);
+      }
+    });
+  </script>
+</body>
+
+</html>
