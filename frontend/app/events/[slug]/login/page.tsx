@@ -23,10 +23,11 @@ import { useAuth } from '../../../../context/AuthContext';
 const LoginContent = ({ slug }) => {
   const searchParams = useSearchParams();
   const justRegistered = searchParams.get('registered') === 'true';
+  const prefilledTeamId = searchParams.get('teamId') || '';
 
   const [event, setEvent] = useState(null);
   const [eventLoading, setEventLoading] = useState(true);
-  const [teamId, setTeamId] = useState('');
+  const [teamId, setTeamId] = useState(prefilledTeamId);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -170,7 +171,7 @@ const LoginContent = ({ slug }) => {
                     <Users className="h-4 w-4" />
                   </div>
                   <Input
-                    placeholder="Enter your Team ID"
+                    placeholder="e.g. Mantrastra1234"
                     value={teamId}
                     onChange={e => setTeamId(e.target.value)}
                     required

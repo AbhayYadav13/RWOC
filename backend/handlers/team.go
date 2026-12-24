@@ -1,14 +1,13 @@
 package handlers
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/golang-jwt/jwt/v5"
@@ -28,10 +27,43 @@ func isValidUniversityEmail(email string) bool {
 	return universityEmailRegex.MatchString(strings.ToLower(email))
 }
 
+// validateStrongPassword ensures the team leader sets a strong password.
+func validateStrongPassword(password string) string {
+	if len(password) < 8 {
+		return "Password must be at least 8 characters long"
+	}
+	var hasUpper, hasLower, hasDigit, hasSpecial bool
+	for _, ch := range password {
+		switch {
+		case unicode.IsUpper(ch):
+			hasUpper = true
+		case unicode.IsLower(ch):
+			hasLower = true
+		case unicode.IsDigit(ch):
+			hasDigit = true
+		case unicode.IsPunct(ch) || unicode.IsSymbol(ch):
+			hasSpecial = true
+		}
+	}
+	if !hasUpper || !hasLower || !hasDigit || !hasSpecial {
+		return "Password must include uppercase, lowercase, number, and special character"
+	}
+	return ""
+}
+
 func (h *TeamHandler) CreateTeam(w http.ResponseWriter, r *http.Request) {
-	var team models.Team
-	if err := json.NewDecoder(r.Body).Decode(&team); err != nil {
+	var req struct {
+		models.Team
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondError(w, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+	team := req.Team
+
+	if msg := validateStrongPassword(req.Password); msg != "" {
+		respondError(w, http.StatusBadRequest, msg)
 		return
 	}
 
@@ -108,11 +140,7 @@ func (h *TeamHandler) CreateTeam(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	passBytes := make([]byte, 4)
-	rand.Read(passBytes)
-	rawPassword := hex.EncodeToString(passBytes)
-
-	hashedPassword, err := models.HashPassword(rawPassword)
+	hashedPassword, err := models.HashPassword(req.Password)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, "Failed to hash password")
 		return
@@ -138,9 +166,9 @@ func (h *TeamHandler) CreateTeam(w http.ResponseWriter, r *http.Request) {
 	// Initialize team for Round 1 (eligible to participate)
 	models.InitializeTeamForEvent(ctx, eventID, team.ID)
 
-	go services.SendTeamCredentials(event.Title, team.TeamLeader.Email, team.TeamLeader.Name, team.TeamName, team.TeamID, rawPassword)
+	go services.SendTeamCredentials(event.Title, team.TeamLeader.Email, team.TeamLeader.Name, team.TeamName, team.TeamID, req.Password)
 
-	respondSuccess(w, http.StatusCreated, team, "Team created and credentials sent to leader email")
+	respondSuccess(w, http.StatusCreated, team, "Team registered successfully")
 }
 
 func (h *TeamHandler) GetTeams(w http.ResponseWriter, r *http.Request) {

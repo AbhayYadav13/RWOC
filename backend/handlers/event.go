@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/vknow360/Rwoc_Backend/config"
@@ -146,6 +147,20 @@ func (h *EventHandler) UpdateEventHandler(w http.ResponseWriter, r *http.Request
 	// Remove fields that shouldn't be updated directly
 	delete(filteredUpdate, "_id")
 	delete(filteredUpdate, "createdAt")
+
+	// Parse date fields from ISO/datetime strings to time.Time so MongoDB stores BSON Dates
+	for _, dateField := range []string{"registrationStart", "registrationEnd", "eventStart", "eventEnd"} {
+		if val, ok := filteredUpdate[dateField]; ok {
+			if str, isStr := val.(string); isStr && str != "" {
+				for _, layout := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02"} {
+					if parsed, err := time.Parse(layout, str); err == nil {
+						filteredUpdate[dateField] = parsed
+						break
+					}
+				}
+			}
+		}
+	}
 
 	// Get current event for cache invalidation
 	currentEvent, _ := models.GetEvent(r.Context(), id)

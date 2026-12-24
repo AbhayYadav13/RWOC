@@ -46,10 +46,11 @@ func main() {
 
 	// 2. Create event
 	fmt.Println("\nCreating event...")
-	regStart := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	regEnd := time.Date(2026, 3, 31, 23, 59, 59, 0, time.UTC)
-	eventStart := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC)
-	eventEnd := time.Date(2026, 3, 31, 23, 59, 59, 0, time.UTC)
+	now := time.Now().UTC()
+	regStart := now.AddDate(0, -1, 0)
+	regEnd := now.AddDate(0, 3, 0)
+	eventStart := now.AddDate(0, -1, 0)
+	eventEnd := now.AddDate(0, 3, 0)
 
 	event := &models.Event{
 		Slug:        "rwoc-2026",

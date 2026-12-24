@@ -5,6 +5,7 @@ import (
 	cryptoRand "crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -64,33 +65,25 @@ func CheckPassword(password, hash string) bool {
 }
 
 func GenerateTeamID(ctx context.Context, eventID primitive.ObjectID, prefix string) (string, error) {
-	if prefix == "" {
-		prefix = "RWOC"
-	}
 	coll := config.GetCollection("teams")
-	opts := options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})
+	maxNum := big.NewInt(9000)
 
-	var lastTeam Team
-	err := coll.FindOne(ctx, bson.M{"eventId": eventID}, opts).Decode(&lastTeam)
-
-	if err != nil {
-		return fmt.Sprintf("%s0001", prefix), nil
+	for i := 0; i < 50; i++ {
+		n, err := cryptoRand.Int(cryptoRand.Reader, maxNum)
+		if err != nil {
+			return "", err
+		}
+		candidate := fmt.Sprintf("Mantrastra%04d", 1000+n.Int64())
+		count, err := coll.CountDocuments(ctx, bson.M{
+			"eventId": eventID,
+			"teamId":  candidate,
+		})
+		if err == nil && count == 0 {
+			return candidate, nil
+		}
 	}
 
-	if lastTeam.TeamID == "" {
-		return fmt.Sprintf("%s0001", prefix), nil
-	}
-
-	var lastNum int
-	_, err = fmt.Sscanf(lastTeam.TeamID, prefix+"%d", &lastNum)
-	if err != nil {
-		// If scanning fails (e.g. prefix changed), try to just find the numerical part at end
-		// For now, simpler: return 0001 or try to handle legacy?
-		// Since numbering resets per event, we just return 0001 if mismatch.
-		return fmt.Sprintf("%s0001", prefix), nil
-	}
-
-	return fmt.Sprintf("%s%04d", prefix, lastNum+1), nil
+	return "", fmt.Errorf("failed to generate unique team ID")
 }
 
 // GetTeam retrieves a team by ID from the database

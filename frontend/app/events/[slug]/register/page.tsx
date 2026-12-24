@@ -5,7 +5,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Check,
+  CheckCircle,
+  Copy,
+  Eye,
+  EyeOff,
   Loader2,
+  Lock,
   Plus,
   Trash2,
   User,
@@ -62,6 +67,22 @@ export default function RegisterPage({ params }) {
   const [memberPhotoFiles, setMemberPhotoFiles] = useState([]);
   const [memberPhotoPreviews, setMemberPhotoPreviews] = useState([]);
   const [emailErrors, setEmailErrors] = useState<{ leader?: string; members?: Record<number, string> }>({});
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [registeredTeam, setRegisteredTeam] = useState<{ teamId: string; teamName: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const passwordRules = {
+    minLength: password.length >= 8,
+    hasUpper: /[A-Z]/.test(password),
+    hasLower: /[a-z]/.test(password),
+    hasNumber: /[0-9]/.test(password),
+    hasSpecial: /[^A-Za-z0-9]/.test(password),
+  };
+  const isPasswordStrong = Object.values(passwordRules).every(Boolean);
+  const passwordsMatch = password !== '' && password === confirmPassword;
 
   // Redirect already logged-in teams
   useEffect(() => {
@@ -192,6 +213,7 @@ export default function RegisterPage({ params }) {
       const finalData = {
         teamName: formData.teamName,
         collegeName: formData.collegeName,
+        password,
         teamLeader: { ...formData.teamLeader, photo: leaderPhotoUrl },
         members: formData.members.map((member, index) => ({
           ...member,
@@ -199,13 +221,13 @@ export default function RegisterPage({ params }) {
         })),
       };
 
-      console.log('Attempting registration with data:', finalData);
       const response = await teamsApi.register(slug, finalData);
-      console.log('Registration response:', response);
-      router.push(`/events/${slug}/login?registered=true`);
+      const created = response.data?.data || response.data;
+      setRegisteredTeam({
+        teamId: created?.teamId || '',
+        teamName: created?.teamName || formData.teamName,
+      });
     } catch (err) {
-      console.error('Registration error:', err);
-      console.error('Error response:', err.response);
       setError(
         err.response?.data?.error ||
         err.response?.data?.message ||
@@ -221,7 +243,9 @@ export default function RegisterPage({ params }) {
     formData.teamLeader.name &&
     formData.teamLeader.email &&
     formData.teamLeader.phoneNumber &&
-    !emailErrors.leader;
+    !emailErrors.leader &&
+    isPasswordStrong &&
+    passwordsMatch;
 
   if (eventLoading) {
     return (
@@ -241,6 +265,73 @@ export default function RegisterPage({ params }) {
         <Link href="/events">
           <Button>Browse Events</Button>
         </Link>
+      </div>
+    );
+  }
+
+  if (registeredTeam) {
+    return (
+      <div className="relative min-h-screen flex items-center justify-center py-12 px-4">
+        <div className="fixed inset-0 pointer-events-none">
+          <div className="absolute inset-0 bg-gradient-to-b from-black via-neutral-950 to-black" />
+          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[400px] bg-cyan-500/10 rounded-full blur-3xl" />
+        </div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="relative z-10 w-full max-w-md"
+        >
+          <Card className="border-white/[0.08]">
+            <CardHeader className="text-center border-b border-white/5 pb-6">
+              <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-green-500/10 border border-green-500/20 flex items-center justify-center">
+                <CheckCircle className="w-8 h-8 text-green-400" />
+              </div>
+              <CardTitle className="text-2xl text-white">Registration Successful!</CardTitle>
+              <CardDescription>
+                Team <span className="text-white font-medium">{registeredTeam.teamName}</span> is registered for {event.title}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6 space-y-5">
+              <div className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-center space-y-2">
+                <p className="text-xs uppercase tracking-wider text-cyan-300/80 font-medium">
+                  Your Team ID
+                </p>
+                <div className="flex items-center justify-center gap-3">
+                  <span className="text-2xl font-bold font-mono tracking-wider text-white">
+                    {registeredTeam.teamId}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(registeredTeam.teamId);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-cyan-300 transition"
+                    title="Copy Team ID"
+                  >
+                    {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-xs text-neutral-400">
+                  Save this Team ID. Use it with the password you created to log in.
+                </p>
+              </div>
+
+              <Button
+                type="button"
+                className="w-full"
+                onClick={() =>
+                  router.push(
+                    `/events/${slug}/login?registered=true&teamId=${encodeURIComponent(registeredTeam.teamId)}`
+                  )
+                }
+              >
+                Proceed to Login <ArrowRight className="h-4 w-4" />
+              </Button>
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
     );
   }
@@ -382,9 +473,9 @@ export default function RegisterPage({ params }) {
                       </div>
                       <div className="p-4 rounded-lg bg-cyan-500/5 border border-cyan-500/20">
                         <p className="text-sm text-cyan-400">
-                          <strong>Note:</strong> Your team password will be
-                          automatically generated and sent to the team leader's
-                          email after registration.
+                          <strong>Note:</strong> In the next step, the team
+                          leader will create a strong password. Your unique
+                          Team ID will be displayed right after registration.
                         </p>
                       </div>
                       <div className="flex justify-end pt-4">
@@ -467,6 +558,78 @@ export default function RegisterPage({ params }) {
                             placeholder="e.g. Computer Science"
                           />
                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium text-white/80">
+                            Team Password
+                          </label>
+                          <div className="relative">
+                            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
+                            <Input
+                              type={showPassword ? 'text' : 'password'}
+                              value={password}
+                              onChange={e => setPassword(e.target.value)}
+                              placeholder="Create a strong password"
+                              required
+                              className="pl-10 pr-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
+                            >
+                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium text-white/80">
+                            Confirm Password
+                          </label>
+                          <div className="relative">
+                            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
+                            <Input
+                              type={showConfirmPassword ? 'text' : 'password'}
+                              value={confirmPassword}
+                              onChange={e => setConfirmPassword(e.target.value)}
+                              placeholder="Re-enter password"
+                              required
+                              className="pl-10 pr-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
+                            >
+                              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                          {confirmPassword && !passwordsMatch && (
+                            <p className="text-xs text-red-400">Passwords do not match</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-lg bg-white/[0.02] border border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        {[
+                          { ok: passwordRules.minLength, label: '8+ characters' },
+                          { ok: passwordRules.hasUpper, label: 'Uppercase (A-Z)' },
+                          { ok: passwordRules.hasLower, label: 'Lowercase (a-z)' },
+                          { ok: passwordRules.hasNumber, label: 'Number (0-9)' },
+                          { ok: passwordRules.hasSpecial, label: 'Special (!@#$...)' },
+                          { ok: passwordsMatch, label: 'Passwords match' },
+                        ].map(rule => (
+                          <div
+                            key={rule.label}
+                            className={`flex items-center gap-1.5 ${rule.ok ? 'text-green-400' : 'text-neutral-500'}`}
+                          >
+                            <Check className="h-3.5 w-3.5 flex-shrink-0" />
+                            <span>{rule.label}</span>
+                          </div>
+                        ))}
                       </div>
 
                       <div className="space-y-2">

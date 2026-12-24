@@ -4,7 +4,9 @@ import axios from 'axios';
  * Centralized API client with JWT authentication for team users
  * All API calls should go through this instance
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const API_URL = typeof window === 'undefined'
+  ? process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
+  : '/api';
 
 const api = axios.create({
   baseURL: API_URL,
