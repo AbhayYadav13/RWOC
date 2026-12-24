@@ -189,6 +189,7 @@ func (h *QuizHandler) GetQuizList(w http.ResponseWriter, r *http.Request) {
 
 	var result []map[string]interface{}
 	for _, q := range filteredQuizzes {
+        if category := r.URL.Query().Get("category"); category != "" && q.Category != category { continue }
 		if !isAdmin && q.RoundNumber == 0 {
 			continue
 		}

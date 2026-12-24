@@ -6,7 +6,7 @@ import api from './api';
  */
 export const quizzesApi = {
   // Get list of quizzes for event
-  getAll: eventSlug => api.get(`/${eventSlug}/quiz`),
+  getAll: (eventSlug, category = "All") => api.get(`/${eventSlug}/quiz`, { params: category === "All" ? {} : { category } }),
 
   // Get single quiz by ID
   getById: (eventSlug, id) => api.get(`/${eventSlug}/quiz/${id}`),

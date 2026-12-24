@@ -52,6 +52,7 @@ type Question struct {
 
 // Quiz represents a unified quiz model (both static and live)
 type Quiz struct {
+ Category string `bson:"category,omitempty" json:"category,omitempty"`
 	ID          primitive.ObjectID `bson:"_id,omitempty" json:"_id,omitempty"`
 	EventID     primitive.ObjectID `bson:"eventId" json:"eventId"`
 	RoundNumber int                `bson:"roundNumber,omitempty" json:"roundNumber,omitempty"` // Links to RoundConfig.RoundNumber

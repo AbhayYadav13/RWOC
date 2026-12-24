@@ -54,6 +54,20 @@ export default function EventsPage() {
   const [filter, setFilter] = useState('all');
   const router = useRouter();
 
+  const fetchEvents = async (requestedFilter = "all") => {
+      try {
+        const response = await eventsApi.getAll();
+        const eventList =
+          response.data?.data ?? response.data?.events ?? response.data ?? [];
+        const rows = Array.isArray(eventList) ? eventList : [];
+        setEvents(requestedFilter === "all" ? rows : rows.filter(e => e.status === requestedFilter));
+      } catch (error) {
+        console.error('Failed to fetch events:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
   useEffect(() => {
     const token = localStorage.getItem('teamToken');
     const eventSlug = localStorage.getItem('currentEventSlug');
@@ -63,18 +77,6 @@ export default function EventsPage() {
       return;
     }
 
-    const fetchEvents = async () => {
-      try {
-        const response = await eventsApi.getAll();
-        const eventList =
-          response.data?.data ?? response.data?.events ?? response.data ?? [];
-        setEvents(Array.isArray(eventList) ? eventList : []);
-      } catch (error) {
-        console.error('Failed to fetch events:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchEvents();
   }, [router]);
 
@@ -117,10 +119,11 @@ export default function EventsPage() {
             <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
               Filter:
             </span>
+            <Button variant="outline" onClick={() => fetchEvents(filter)}>Retry</Button>
             {statusFilters.map(f => (
               <button
                 key={f.value}
-                onClick={() => setFilter(f.value)}
+                onClick={() => { setFilter(f.value); fetchEvents(f.value); }}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${filter === f.value
                   ? 'bg-cyan-600 text-white'
                   : 'bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-800 hover:border-cyan-600 dark:hover:border-cyan-400'
@@ -175,6 +178,7 @@ export default function EventsPage() {
                   >
                     <Link href={`/events/${event.slug}`}>
                       <Card className="group h-full hover:border-cyan-600 dark:hover:border-cyan-400 hover:shadow-lg transition-all cursor-pointer">
+                        <img src={event.banner || "/event-banner.jpg"} alt={event.title} className="w-full h-36 object-cover" />
                         <CardHeader>
                           <div className="flex items-start justify-between mb-2">
                             <span

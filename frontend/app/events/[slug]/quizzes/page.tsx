@@ -39,6 +39,7 @@ export default function QuizzesPage({ params }) {
   const { slug } = unwrappedParams;
   const router = useRouter();
   const [event, setEvent] = useState(null);
+  const [category, setCategory] = useState("All");
   const [quizzes, setQuizzes] = useState([]);
   const [teamCurrentRound, setTeamCurrentRound] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -79,7 +80,7 @@ export default function QuizzesPage({ params }) {
           console.error("Failed to fetch dashboard", e);
         }
 
-        const quizRes = await quizzesApi.getAll(slug);
+        const quizRes = await quizzesApi.getAll(slug, category);
         const quizList = quizRes.data?.data ?? quizRes.data ?? [];
         console.log(quizList)
         setQuizzes(Array.isArray(quizList) ? quizList : []);
@@ -90,7 +91,7 @@ export default function QuizzesPage({ params }) {
       }
     };
     fetchData();
-  }, [slug, router]);
+  }, [slug, router, category]);
 
   const visibleQuizzes = quizzes
     .filter((quiz) => quiz.status !== "draft")
@@ -155,6 +156,9 @@ export default function QuizzesPage({ params }) {
               Quizzes
             </h1>
             <p className="text-neutral-400">{event?.title}</p>
+            <label>Category <select value={category} onChange={e => setCategory(e.target.value)}>
+              {["All", "Sports", "Politics"].map(name => <option key={name}>{name}</option>)}
+            </select></label>
           </motion.div>
 
           {/* Join by Code - Only show if in Round 2 (Live Quiz) and team is eligible */}
